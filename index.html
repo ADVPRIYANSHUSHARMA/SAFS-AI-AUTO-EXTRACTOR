@@ -1,32 +1,607 @@
+
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SAFS AI – Auto Extractor</title><link rel="stylesheet" href="style.css"></head>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAFS AI — Local Data Matcher</title>
+
+<style>
+:root {
+  font-family: Arial, sans-serif;
+  color: #18263b;
+  background: #f3f6fb;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+header {
+  background: #102b48;
+  color: white;
+  padding: 20px 5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.brand { font-size: 20px; font-weight: 700; }
+.tag { font-size: 12px; color: #bcd3e7; }
+
+main {
+  max-width: 1100px;
+  margin: 28px auto;
+  padding: 0 16px;
+}
+
+.hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+h1 { margin: 0; font-size: 28px; }
+p { color: #63738a; }
+
+.card {
+  background: white;
+  border: 1px solid #e0e8f1;
+  border-radius: 14px;
+  padding: 20px;
+  margin: 15px 0;
+  box-shadow: 0 4px 16px #203b5a08;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+input, textarea, select {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #d4deea;
+  border-radius: 8px;
+  margin-top: 6px;
+  font: 14px Arial;
+}
+
+textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+button {
+  background: #087fae;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 15px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 5px 5px 0 0;
+}
+
+button.secondary {
+  background: #eaf1f7;
+  color: #24425f;
+}
+
+#status {
+  padding: 12px;
+  border-radius: 8px;
+  background: #edf5fb;
+  color: #254761;
+  margin-top: 12px;
+  white-space: pre-wrap;
+}
+
+.tablewrap { overflow: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th, td {
+  padding: 10px;
+  border-bottom: 1px solid #e9eef4;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th { background: #f6f9fc; }
+
+.small {
+  font-size: 12px;
+  color: #748399;
+}
+
+.pill {
+  background: #e7f5ed;
+  color: #167348;
+  border-radius: 20px;
+  padding: 7px 12px;
+  font-size: 12px;
+}
+
+@media(max-width:700px) {
+  .grid { grid-template-columns: 1fr; }
+  h1 { font-size: 23px; }
+}
+</style>
+</head>
+
 <body>
-<header><div class="brand"><div class="logo">S</div><div><b>SAFS AI</b><small>Auto Browser Extractor · Powered by SAFS Software</small></div></div><span class="tag">GITHUB DASHBOARD</span></header>
+
+<header>
+  <div class="brand">
+    SAFS AI <span class="tag">· Local Data Matcher</span>
+  </div>
+  <span class="tag">NO LOGIN · NO SERVER · BROWSER-ONLY</span>
+</header>
+
 <main>
-<section class="hero"><div><p class="eyebrow">BUSINESS AUTOMATION</p><h1>Data Lookup Workspace</h1><p>Use your own logged-in browser session to process authorized customer lookups and prepare reports.</p></div><div class="pill" id="connection">Local agent: not connected</div></section>
-<div class="layout">
-<section class="panel">
-<h2>1. Connect Windows Agent</h2><label>Local agent URL<input id="agent" value="http://localhost:3180"></label><button id="connect">Connect Local Agent</button><button class="secondary" id="openBrowser">Open Chrome / Paytm</button><p class="hint">The local agent must be running on your Windows PC. Sign in and complete OTP/CAPTCHA yourself.</p>
-</section>
-<section class="panel">
-<h2>2. Add mobile numbers</h2><textarea id="numbers" placeholder="9876543210&#10;9123456780"></textarea><input type="file" id="file" accept=".csv,.txt"><label>Delay between lookups (seconds)<input id="delay" type="number" min="5" max="30" value="8"></label>
-<label class="check"><input id="consent" type="checkbox"> I confirm these are my numbers or customer numbers with permission, and this use is permitted by the target website.</label>
-</section>
-<section class="panel wide">
-<h2>3. Visible page selectors</h2><p class="hint">Selectors are site-specific. Configure them only for fields visible to you on the authorized page. These are examples, not verified Paytm selectors.</p>
-<div class="fields">
-<label>Mobile input<input id="mobileInput" placeholder='input[type="tel"]'></label>
-<label>Lookup button<input id="lookupButton" placeholder='button[type="submit"]'></label>
-<label>Customer name<input id="customerName" placeholder=".consumer-name"></label>
-<label>Gas provider<input id="provider" placeholder=".provider-name"></label>
-<label>Agency name<input id="agency" placeholder=".distributor-name"></label>
-<label>Distributor ID (optional)<input id="distributorId" placeholder=".distributor-id"></label>
+
+<div class="hero">
+  <div>
+    <h1>Authorized CSV Matching</h1>
+    <p>Apne authorized CSV/Excel-export data se mobile numbers match karein.</p>
+  </div>
+  <span class="pill">Data stays in this browser tab</span>
 </div>
-<div class="actions"><button id="start">Start lookups</button><button class="danger" id="stop">Stop</button><button class="secondary" id="refresh">Refresh results</button></div>
-</section>
-<section class="panel wide">
-<div class="heading"><h2>4. Results</h2><div class="actions"><button class="secondary" id="csv">Download CSV</button><button class="secondary" id="pdf">Download PDF</button></div></div>
-<div id="message" class="hint">Connect the local agent to begin.</div><div class="tablewrap"><table><thead><tr><th>Mobile</th><th>Customer</th><th>Provider</th><th>Agency</th><th>Distributor ID</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
-</section></div>
-<footer>SAFS Software · Local-first processing · Do not use for unauthorized personal-data collection.</footer>
-</main><script src="app.js"></script></body></html>
+
+<div class="card">
+  <h2>1. Master CSV file load karein</h2>
+
+  <p class="small">
+    CSV mein mobile/phone aur optional customerName, provider,
+    agency, distributorId columns ho sakte hain.
+    File kisi server par upload nahi hoti.
+  </p>
+
+  <label>
+    Master CSV
+    <input id="masterFile" type="file" accept=".csv,.txt">
+  </label>
+
+  <button id="sample" class="secondary">
+    Sample CSV download
+  </button>
+
+  <div id="masterStatus" class="small">
+    Abhi master file load nahi hui.
+  </div>
+</div>
+
+<div class="card grid">
+
+  <div>
+    <h2>2. Search mobile numbers</h2>
+
+    <label>
+      Numbers — one per line
+      <textarea id="numbers"
+        placeholder="9876543210&#10;9123456780"></textarea>
+    </label>
+
+    <label>
+      Ya input CSV/TXT load karein
+      <input id="inputFile" type="file" accept=".csv,.txt">
+    </label>
+
+    <button id="match">Match Records</button>
+    <button id="clear" class="secondary">Clear</button>
+  </div>
+
+  <div>
+    <h2>Matching details</h2>
+
+    <p>
+      Matching phone number ke last 10 digits par hoti hai.
+      Duplicate records ko Duplicate status milega.
+      Missing records ko Not found dikhaya jayega.
+    </p>
+
+    <label>
+      <input type="checkbox" id="includeUnmatched"
+        checked style="width:auto">
+      Report mein unmatched numbers bhi rakhein
+    </label>
+
+    <div id="status">
+      Master CSV load karke matching shuru karein.
+    </div>
+
+    <button id="export" class="secondary" disabled>
+      Export results CSV
+    </button>
+  </div>
+
+</div>
+
+<div class="card">
+  <h2>3. Results</h2>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Mobile</th>
+          <th>Customer</th>
+          <th>Provider</th>
+          <th>Agency</th>
+          <th>Distributor ID</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<p class="small">
+  Sirf apne ya permission wale records use karein.
+  Yeh tool external portal access nahi karta aur phone numbers
+  se online private details retrieve nahi karta.
+</p>
+
+</main>
+
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+
+let master = [];
+let results = [];
+
+function say(message) {
+  $('status').textContent = message;
+}
+
+function cleanPhone(value) {
+  let digits = String(value ?? '').replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+
+function csvParse(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    const next = text[i + 1];
+
+    if (c === '"' && quoted && next === '"') {
+      field += '"';
+      i++;
+    } else if (c === '"') {
+      quoted = !quoted;
+    } else if (c === ',' && !quoted) {
+      row.push(field);
+      field = '';
+    } else if ((c === '\n' || c === '\r') && !quoted) {
+      if (c === '\r' && next === '\n') i++;
+
+      row.push(field);
+      field = '';
+
+      if (row.some(value => value.trim())) {
+        rows.push(row);
+      }
+
+      row = [];
+    } else {
+      field += c;
+    }
+  }
+
+  row.push(field);
+
+  if (row.some(value => value.trim())) {
+    rows.push(row);
+  }
+
+  return rows;
+}
+
+function key(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function getVal(object, names) {
+  for (const name of names) {
+    const k = key(name);
+
+    if (object[k] != null && String(object[k]).trim()) {
+      return String(object[k]).trim();
+    }
+  }
+
+  return '';
+}
+
+function parseMaster(text) {
+  const rows = csvParse(text);
+
+  if (rows.length < 2) {
+    throw Error(
+      'CSV mein header aur kam se kam ek data row hona chahiye.'
+    );
+  }
+
+  const headers = rows[0].map(key);
+
+  const mobileIndex = headers.findIndex(header =>
+    [
+      'mobile',
+      'mobileno',
+      'phone',
+      'phonenumber',
+      'contact',
+      'contactno',
+      'number'
+    ].includes(header)
+  );
+
+  if (mobileIndex < 0) {
+    throw Error(
+      'Mobile column nahi mila. Header mobile, phone, mobileNo ya contactNo rakhein.'
+    );
+  }
+
+  return rows.slice(1)
+    .map(row => {
+      const object = {};
+
+      headers.forEach((header, index) => {
+        object[header] = row[index] || '';
+      });
+
+      object.mobile = cleanPhone(row[mobileIndex]);
+
+      return object;
+    })
+    .filter(object => object.mobile);
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[character]));
+}
+
+$('masterFile').addEventListener('change', async event => {
+  try {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    master = parseMaster(await file.text());
+
+    $('masterStatus').textContent =
+      `Loaded ${master.length} master records.`;
+
+    say('Master CSV successfully loaded.');
+
+  } catch (error) {
+    master = [];
+
+    $('masterStatus').textContent = 'File load failed.';
+
+    say(error.message);
+  }
+});
+
+$('inputFile').addEventListener('change', async event => {
+  const file = event.target.files[0];
+
+  if (file) {
+    $('numbers').value = await file.text();
+  }
+});
+
+$('sample').onclick = () => {
+  download(
+    'SAFS_sample_master.csv',
+    'mobile,customerName,provider,agency,distributorId\n' +
+    '9876543210,Sample Customer,Sample Provider,Sample Agency,AG001\n'
+  );
+};
+
+$('clear').onclick = () => {
+  $('numbers').value = '';
+  results = [];
+  $('rows').innerHTML = '';
+  $('export').disabled = true;
+
+  say('Input and results cleared.');
+};
+
+$('match').onclick = () => {
+  try {
+    if (!master.length) {
+      throw Error('Pehle master CSV load karein.');
+    }
+
+    const raw = $('numbers').value.trim();
+
+    if (!raw) {
+      throw Error(
+        'Search mobile numbers enter karein ya CSV load karein.'
+      );
+    }
+
+    let numbers = raw.split(/[\s,;]+/).filter(Boolean);
+
+    numbers = numbers.map(cleanPhone).filter(Boolean);
+
+    if (!numbers.length) {
+      throw Error('Valid phone number nahi mila.');
+    }
+
+    const map = new Map();
+
+    master.forEach(record => {
+      if (!map.has(record.mobile)) {
+        map.set(record.mobile, []);
+      }
+
+      map.get(record.mobile).push(record);
+    });
+
+    results = numbers.map(mobile => {
+      const found = map.get(mobile) || [];
+      const record = found[0] || {};
+
+      return {
+        mobile,
+
+        customerName: getVal(record, [
+          'customerName',
+          'customer',
+          'name',
+          'consumerName'
+        ]),
+
+        provider: getVal(record, [
+          'provider',
+          'gasProvider'
+        ]),
+
+        agency: getVal(record, [
+          'agency',
+          'agencyName'
+        ]),
+
+        distributorId: getVal(record, [
+          'distributorId',
+          'distributorCode',
+          'id'
+        ]),
+
+        status:
+          found.length > 1
+            ? 'Duplicate master rows'
+            : found.length
+              ? 'Matched'
+              : 'Not found'
+      };
+    });
+
+    if (!$('includeUnmatched').checked) {
+      results = results.filter(
+        record => record.status !== 'Not found'
+      );
+    }
+
+    $('rows').innerHTML = results.map(record =>
+      '<tr>' +
+      [
+        record.mobile,
+        record.customerName,
+        record.provider,
+        record.agency,
+        record.distributorId,
+        record.status
+      ]
+      .map(escapeHtml)
+      .map(value => '<td>' + value + '</td>')
+      .join('') +
+      '</tr>'
+    ).join('');
+
+    $('export').disabled = !results.length;
+
+    const matched = results.filter(
+      record => record.status === 'Matched'
+    ).length;
+
+    const duplicates = results.filter(
+      record => record.status.startsWith('Duplicate')
+    ).length;
+
+    const missing = results.filter(
+      record => record.status === 'Not found'
+    ).length;
+
+    say(
+      `Finished: ${results.length} searched · ` +
+      `${matched} matched · ${duplicates} duplicate · ` +
+      `${missing} not found.`
+    );
+
+  } catch (error) {
+    say(error.message);
+  }
+};
+
+$('export').onclick = () => {
+  download(
+    'SAFS_match_results.csv',
+
+    'mobile,customerName,provider,agency,distributorId,status\n' +
+
+    results.map(record =>
+      [
+        record.mobile,
+        record.customerName,
+        record.provider,
+        record.agency,
+        record.distributorId,
+        record.status
+      ]
+      .map(csvCell)
+      .join(',')
+    ).join('\n')
+  );
+};
+
+function csvCell(value) {
+  return '"' + String(value ?? '').replace(/"/g, '""') + '"';
+}
+
+function download(filename, text) {
+  const blob = new Blob(
+    ['\ufeff' + text],
+    { type: 'text/csv;charset=utf-8' }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = filename;
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
+</script>
+
+</body>
+</html>
