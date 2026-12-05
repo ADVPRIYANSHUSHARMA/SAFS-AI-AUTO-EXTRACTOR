@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SAFS AI – Auto Extractor</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="brand"><div class="logo">S</div><div><b>SAFS AI</b><small>Auto Browser Extractor · Powered by SAFS Software</small></div></div><span class="tag">GITHUB DASHBOARD</span></header>
+<main>
+<section class="hero"><div><p class="eyebrow">BUSINESS AUTOMATION</p><h1>Data Lookup Workspace</h1><p>Use your own logged-in browser session to process authorized customer lookups and prepare reports.</p></div><div class="pill" id="connection">Local agent: not connected</div></section>
+<div class="layout">
+<section class="panel">
+<h2>1. Connect Windows Agent</h2><label>Local agent URL<input id="agent" value="http://localhost:3180"></label><button id="connect">Connect Local Agent</button><button class="secondary" id="openBrowser">Open Chrome / Paytm</button><p class="hint">The local agent must be running on your Windows PC. Sign in and complete OTP/CAPTCHA yourself.</p>
+</section>
+<section class="panel">
+<h2>2. Add mobile numbers</h2><textarea id="numbers" placeholder="9876543210&#10;9123456780"></textarea><input type="file" id="file" accept=".csv,.txt"><label>Delay between lookups (seconds)<input id="delay" type="number" min="5" max="30" value="8"></label>
+<label class="check"><input id="consent" type="checkbox"> I confirm these are my numbers or customer numbers with permission, and this use is permitted by the target website.</label>
+</section>
+<section class="panel wide">
+<h2>3. Visible page selectors</h2><p class="hint">Selectors are site-specific. Configure them only for fields visible to you on the authorized page. These are examples, not verified Paytm selectors.</p>
+<div class="fields">
+<label>Mobile input<input id="mobileInput" placeholder='input[type="tel"]'></label>
+<label>Lookup button<input id="lookupButton" placeholder='button[type="submit"]'></label>
+<label>Customer name<input id="customerName" placeholder=".consumer-name"></label>
+<label>Gas provider<input id="provider" placeholder=".provider-name"></label>
+<label>Agency name<input id="agency" placeholder=".distributor-name"></label>
+<label>Distributor ID (optional)<input id="distributorId" placeholder=".distributor-id"></label>
+</div>
+<div class="actions"><button id="start">Start lookups</button><button class="danger" id="stop">Stop</button><button class="secondary" id="refresh">Refresh results</button></div>
+</section>
+<section class="panel wide">
+<div class="heading"><h2>4. Results</h2><div class="actions"><button class="secondary" id="csv">Download CSV</button><button class="secondary" id="pdf">Download PDF</button></div></div>
+<div id="message" class="hint">Connect the local agent to begin.</div><div class="tablewrap"><table><thead><tr><th>Mobile</th><th>Customer</th><th>Provider</th><th>Agency</th><th>Distributor ID</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section></div>
+<footer>SAFS Software · Local-first processing · Do not use for unauthorized personal-data collection.</footer>
+</main><script src="app.js"></script></body></html>
