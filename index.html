@@ -1,607 +1,332 @@
+(() => {
+  "use strict";
 
-<!doctype html>
-<html lang="hi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SAFS AI — Local Data Matcher</title>
+  const main = document.querySelector("main");
+  if (!main) {
+    alert("Page par <main> section nahi mila.");
+    return;
+  }
 
-<style>
-:root {
-  font-family: Arial, sans-serif;
-  color: #18263b;
-  background: #f3f6fb;
-}
+  // Replace the old dashboard with a simple gas-status checker.
+  main.innerHTML = `
+    <section class="panel">
+      <h1>SAFS AI - Gas Registration Checker</h1>
+      <p>Apni verified Master CSV file load karein.</p>
 
-* { box-sizing: border-box; }
+      <label>Master CSV file
+        <input id="masterFile" type="file" accept=".csv">
+      </label>
 
-body { margin: 0; }
+      <p id="masterMessage">Abhi Master CSV load nahi hui.</p>
+    </section>
 
-header {
-  background: #102b48;
-  color: white;
-  padding: 20px 5%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  flex-wrap: wrap;
-}
+    <section class="panel" style="margin-top:18px">
+      <h2>Mobile numbers check karein</h2>
 
-.brand { font-size: 20px; font-weight: 700; }
-.tag { font-size: 12px; color: #bcd3e7; }
+      <textarea id="searchNumbers"
+        placeholder="Har line mein ek mobile number&#10;9876543210&#10;9123456780"></textarea>
 
-main {
-  max-width: 1100px;
-  margin: 28px auto;
-  padding: 0 16px;
-}
+      <label>Numbers ki CSV / TXT file (optional)
+        <input id="numbersFile" type="file" accept=".csv,.txt">
+      </label>
 
-.hero {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-}
+      <div class="actions">
+        <button id="checkBtn">Check Gas Status</button>
+        <button id="clearBtn" class="secondary">Clear</button>
+        <button id="exportBtn" class="secondary">Export Results CSV</button>
+        <button id="sampleBtn" class="secondary">Download Sample CSV</button>
+      </div>
 
-h1 { margin: 0; font-size: 28px; }
-p { color: #63738a; }
+      <p id="message" class="hint">
+        Pehle Master CSV load karein.
+      </p>
+    </section>
 
-.card {
-  background: white;
-  border: 1px solid #e0e8f1;
-  border-radius: 14px;
-  padding: 20px;
-  margin: 15px 0;
-  box-shadow: 0 4px 16px #203b5a08;
-}
+    <section class="panel" style="margin-top:18px">
+      <h2>Results</h2>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mobile Number</th>
+              <th>Gas Registration Status</th>
+            </tr>
+          </thead>
+          <tbody id="resultRows">
+            <tr>
+              <td colspan="2">Abhi koi result nahi hai.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `;
 
-label {
-  display: block;
-  font-weight: 600;
-  font-size: 13px;
-  margin: 12px 0;
-}
+  const $ = id => document.getElementById(id);
 
-input, textarea, select {
-  width: 100%;
-  padding: 11px;
-  border: 1px solid #d4deea;
-  border-radius: 8px;
-  margin-top: 6px;
-  font: 14px Arial;
-}
+  let master = new Map();
+  let results = [];
 
-textarea {
-  min-height: 120px;
-  resize: vertical;
-}
+  // Safe text for displaying values in HTML.
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[ch]));
+  }
 
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
+  // Read CSV while supporting commas inside quoted fields.
+  function parseCSV(text) {
+    const rows = [];
+    let row = [];
+    let cell = "";
+    let quoted = false;
 
-button {
-  background: #087fae;
-  color: white;
-  border: 0;
-  border-radius: 8px;
-  padding: 11px 15px;
-  font-weight: bold;
-  cursor: pointer;
-  margin: 5px 5px 0 0;
-}
+    text = text.replace(/^\uFEFF/, "");
 
-button.secondary {
-  background: #eaf1f7;
-  color: #24425f;
-}
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
 
-#status {
-  padding: 12px;
-  border-radius: 8px;
-  background: #edf5fb;
-  color: #254761;
-  margin-top: 12px;
-  white-space: pre-wrap;
-}
+      if (ch === '"') {
+        if (quoted && text[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else {
+          quoted = !quoted;
+        }
+      } else if (ch === "," && !quoted) {
+        row.push(cell.trim());
+        cell = "";
+      } else if ((ch === "\n" || ch === "\r") && !quoted) {
+        if (ch === "\r" && text[i + 1] === "\n") i++;
 
-.tablewrap { overflow: auto; }
+        row.push(cell.trim());
+        cell = "";
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-th, td {
-  padding: 10px;
-  border-bottom: 1px solid #e9eef4;
-  text-align: left;
-  white-space: nowrap;
-}
-
-th { background: #f6f9fc; }
-
-.small {
-  font-size: 12px;
-  color: #748399;
-}
-
-.pill {
-  background: #e7f5ed;
-  color: #167348;
-  border-radius: 20px;
-  padding: 7px 12px;
-  font-size: 12px;
-}
-
-@media(max-width:700px) {
-  .grid { grid-template-columns: 1fr; }
-  h1 { font-size: 23px; }
-}
-</style>
-</head>
-
-<body>
-
-<header>
-  <div class="brand">
-    SAFS AI <span class="tag">· Local Data Matcher</span>
-  </div>
-  <span class="tag">NO LOGIN · NO SERVER · BROWSER-ONLY</span>
-</header>
-
-<main>
-
-<div class="hero">
-  <div>
-    <h1>Authorized CSV Matching</h1>
-    <p>Apne authorized CSV/Excel-export data se mobile numbers match karein.</p>
-  </div>
-  <span class="pill">Data stays in this browser tab</span>
-</div>
-
-<div class="card">
-  <h2>1. Master CSV file load karein</h2>
-
-  <p class="small">
-    CSV mein mobile/phone aur optional customerName, provider,
-    agency, distributorId columns ho sakte hain.
-    File kisi server par upload nahi hoti.
-  </p>
-
-  <label>
-    Master CSV
-    <input id="masterFile" type="file" accept=".csv,.txt">
-  </label>
-
-  <button id="sample" class="secondary">
-    Sample CSV download
-  </button>
-
-  <div id="masterStatus" class="small">
-    Abhi master file load nahi hui.
-  </div>
-</div>
-
-<div class="card grid">
-
-  <div>
-    <h2>2. Search mobile numbers</h2>
-
-    <label>
-      Numbers — one per line
-      <textarea id="numbers"
-        placeholder="9876543210&#10;9123456780"></textarea>
-    </label>
-
-    <label>
-      Ya input CSV/TXT load karein
-      <input id="inputFile" type="file" accept=".csv,.txt">
-    </label>
-
-    <button id="match">Match Records</button>
-    <button id="clear" class="secondary">Clear</button>
-  </div>
-
-  <div>
-    <h2>Matching details</h2>
-
-    <p>
-      Matching phone number ke last 10 digits par hoti hai.
-      Duplicate records ko Duplicate status milega.
-      Missing records ko Not found dikhaya jayega.
-    </p>
-
-    <label>
-      <input type="checkbox" id="includeUnmatched"
-        checked style="width:auto">
-      Report mein unmatched numbers bhi rakhein
-    </label>
-
-    <div id="status">
-      Master CSV load karke matching shuru karein.
-    </div>
-
-    <button id="export" class="secondary" disabled>
-      Export results CSV
-    </button>
-  </div>
-
-</div>
-
-<div class="card">
-  <h2>3. Results</h2>
-
-  <div class="tablewrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Mobile</th>
-          <th>Customer</th>
-          <th>Provider</th>
-          <th>Agency</th>
-          <th>Distributor ID</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-</div>
-
-<p class="small">
-  Sirf apne ya permission wale records use karein.
-  Yeh tool external portal access nahi karta aur phone numbers
-  se online private details retrieve nahi karta.
-</p>
-
-</main>
-
-<script>
-'use strict';
-
-const $ = id => document.getElementById(id);
-
-let master = [];
-let results = [];
-
-function say(message) {
-  $('status').textContent = message;
-}
-
-function cleanPhone(value) {
-  let digits = String(value ?? '').replace(/\D/g, '');
-  return digits.length >= 10 ? digits.slice(-10) : digits;
-}
-
-function csvParse(text) {
-  const rows = [];
-  let row = [];
-  let field = '';
-  let quoted = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    const next = text[i + 1];
-
-    if (c === '"' && quoted && next === '"') {
-      field += '"';
-      i++;
-    } else if (c === '"') {
-      quoted = !quoted;
-    } else if (c === ',' && !quoted) {
-      row.push(field);
-      field = '';
-    } else if ((c === '\n' || c === '\r') && !quoted) {
-      if (c === '\r' && next === '\n') i++;
-
-      row.push(field);
-      field = '';
-
-      if (row.some(value => value.trim())) {
-        rows.push(row);
+        if (row.some(v => v !== "")) rows.push(row);
+        row = [];
+      } else {
+        cell += ch;
       }
-
-      row = [];
-    } else {
-      field += c;
     }
+
+    row.push(cell.trim());
+    if (row.some(v => v !== "")) rows.push(row);
+
+    return rows;
   }
 
-  row.push(field);
-
-  if (row.some(value => value.trim())) {
-    rows.push(row);
+  function normalizeMobile(value) {
+    const digits = String(value ?? "").replace(/\D/g, "");
+    return digits.length >= 10 ? digits.slice(-10) : "";
   }
 
-  return rows;
-}
+  function normalizeStatus(value) {
+    const s = String(value ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/[_-]/g, " ");
 
-function key(value) {
-  return String(value || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
-}
-
-function getVal(object, names) {
-  for (const name of names) {
-    const k = key(name);
-
-    if (object[k] != null && String(object[k]).trim()) {
-      return String(object[k]).trim();
+    if (
+      s === "registered" ||
+      s === "yes" ||
+      s === "active" ||
+      s === "1"
+    ) {
+      return "Registered";
     }
+
+    if (
+      s === "not registered" ||
+      s === "unregistered" ||
+      s === "no" ||
+      s === "inactive" ||
+      s === "0"
+    ) {
+      return "Not Registered";
+    }
+
+    return "Not Verified";
   }
 
-  return '';
-}
-
-function parseMaster(text) {
-  const rows = csvParse(text);
-
-  if (rows.length < 2) {
-    throw Error(
-      'CSV mein header aur kam se kam ek data row hona chahiye.'
+  function findColumn(headers, choices) {
+    return headers.findIndex(header =>
+      choices.includes(
+        header.trim().toLowerCase().replace(/\s+/g, "")
+      )
     );
   }
 
-  const headers = rows[0].map(key);
-
-  const mobileIndex = headers.findIndex(header =>
-    [
-      'mobile',
-      'mobileno',
-      'phone',
-      'phonenumber',
-      'contact',
-      'contactno',
-      'number'
-    ].includes(header)
-  );
-
-  if (mobileIndex < 0) {
-    throw Error(
-      'Mobile column nahi mila. Header mobile, phone, mobileNo ya contactNo rakhein.'
-    );
-  }
-
-  return rows.slice(1)
-    .map(row => {
-      const object = {};
-
-      headers.forEach((header, index) => {
-        object[header] = row[index] || '';
-      });
-
-      object.mobile = cleanPhone(row[mobileIndex]);
-
-      return object;
-    })
-    .filter(object => object.mobile);
-}
-
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, character => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[character]));
-}
-
-$('masterFile').addEventListener('change', async event => {
-  try {
+  $("masterFile").addEventListener("change", async event => {
     const file = event.target.files[0];
-
     if (!file) return;
 
-    master = parseMaster(await file.text());
+    try {
+      const rows = parseCSV(await file.text());
 
-    $('masterStatus').textContent =
-      `Loaded ${master.length} master records.`;
-
-    say('Master CSV successfully loaded.');
-
-  } catch (error) {
-    master = [];
-
-    $('masterStatus').textContent = 'File load failed.';
-
-    say(error.message);
-  }
-});
-
-$('inputFile').addEventListener('change', async event => {
-  const file = event.target.files[0];
-
-  if (file) {
-    $('numbers').value = await file.text();
-  }
-});
-
-$('sample').onclick = () => {
-  download(
-    'SAFS_sample_master.csv',
-    'mobile,customerName,provider,agency,distributorId\n' +
-    '9876543210,Sample Customer,Sample Provider,Sample Agency,AG001\n'
-  );
-};
-
-$('clear').onclick = () => {
-  $('numbers').value = '';
-  results = [];
-  $('rows').innerHTML = '';
-  $('export').disabled = true;
-
-  say('Input and results cleared.');
-};
-
-$('match').onclick = () => {
-  try {
-    if (!master.length) {
-      throw Error('Pehle master CSV load karein.');
-    }
-
-    const raw = $('numbers').value.trim();
-
-    if (!raw) {
-      throw Error(
-        'Search mobile numbers enter karein ya CSV load karein.'
-      );
-    }
-
-    let numbers = raw.split(/[\s,;]+/).filter(Boolean);
-
-    numbers = numbers.map(cleanPhone).filter(Boolean);
-
-    if (!numbers.length) {
-      throw Error('Valid phone number nahi mila.');
-    }
-
-    const map = new Map();
-
-    master.forEach(record => {
-      if (!map.has(record.mobile)) {
-        map.set(record.mobile, []);
+      if (rows.length < 2) {
+        throw new Error("CSV mein header aur records hone chahiye.");
       }
 
-      map.get(record.mobile).push(record);
-    });
-
-    results = numbers.map(mobile => {
-      const found = map.get(mobile) || [];
-      const record = found[0] || {};
-
-      return {
-        mobile,
-
-        customerName: getVal(record, [
-          'customerName',
-          'customer',
-          'name',
-          'consumerName'
-        ]),
-
-        provider: getVal(record, [
-          'provider',
-          'gasProvider'
-        ]),
-
-        agency: getVal(record, [
-          'agency',
-          'agencyName'
-        ]),
-
-        distributorId: getVal(record, [
-          'distributorId',
-          'distributorCode',
-          'id'
-        ]),
-
-        status:
-          found.length > 1
-            ? 'Duplicate master rows'
-            : found.length
-              ? 'Matched'
-              : 'Not found'
-      };
-    });
-
-    if (!$('includeUnmatched').checked) {
-      results = results.filter(
-        record => record.status !== 'Not found'
+      const headers = rows[0].map(h =>
+        h.trim().toLowerCase().replace(/\s+/g, "")
       );
+
+      const mobileIndex = findColumn(headers, [
+        "mobile", "phone", "mobilenumber", "phonenumber"
+      ]);
+
+      const statusIndex = findColumn(headers, [
+        "gasstatus", "registrationstatus", "status",
+        "gasregistration", "registered"
+      ]);
+
+      if (mobileIndex < 0 || statusIndex < 0) {
+        throw new Error(
+          "CSV mein mobile aur gasStatus columns zaroor hone chahiye."
+        );
+      }
+
+      const newMaster = new Map();
+
+      for (const row of rows.slice(1)) {
+        const mobile = normalizeMobile(row[mobileIndex]);
+        if (!mobile) continue;
+
+        const status = normalizeStatus(row[statusIndex]);
+
+        if (!newMaster.has(mobile)) {
+          newMaster.set(mobile, status);
+        } else if (newMaster.get(mobile) !== status) {
+          // Conflicting duplicate records are not reliable.
+          newMaster.set(mobile, "Not Verified");
+        }
+      }
+
+      master = newMaster;
+      $("masterMessage").textContent =
+        `Master CSV loaded: ${master.size} mobile records.`;
+
+      $("message").textContent =
+        "Ab mobile numbers daalkar Check Gas Status dabayein.";
+    } catch (error) {
+      master = new Map();
+      $("masterMessage").textContent = error.message;
+    }
+  });
+
+  $("numbersFile").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    $("searchNumbers").value = await file.text();
+    $("message").textContent = "Numbers file load ho gayi.";
+  });
+
+  $("checkBtn").addEventListener("click", () => {
+    if (master.size === 0) {
+      $("message").textContent =
+        "Pehle verified Master CSV file load karein.";
+      return;
     }
 
-    $('rows').innerHTML = results.map(record =>
-      '<tr>' +
-      [
-        record.mobile,
-        record.customerName,
-        record.provider,
-        record.agency,
-        record.distributorId,
-        record.status
-      ]
-      .map(escapeHtml)
-      .map(value => '<td>' + value + '</td>')
-      .join('') +
-      '</tr>'
-    ).join('');
+    const raw = $("searchNumbers").value;
+    const candidates = raw.match(/\d{10,13}/g) || [];
 
-    $('export').disabled = !results.length;
+    const numbers = candidates
+      .map(normalizeMobile)
+      .filter(Boolean);
 
-    const matched = results.filter(
-      record => record.status === 'Matched'
+    if (numbers.length === 0) {
+      $("message").textContent =
+        "Search box mein valid mobile numbers daalein.";
+      return;
+    }
+
+    results = numbers.map(mobile => ({
+      mobile,
+      status: master.has(mobile)
+        ? master.get(mobile)
+        : "Not Verified"
+    }));
+
+    renderResults();
+
+    const registered = results.filter(
+      r => r.status === "Registered"
     ).length;
 
-    const duplicates = results.filter(
-      record => record.status.startsWith('Duplicate')
+    const notRegistered = results.filter(
+      r => r.status === "Not Registered"
     ).length;
 
-    const missing = results.filter(
-      record => record.status === 'Not found'
+    const notVerified = results.filter(
+      r => r.status === "Not Verified"
     ).length;
 
-    say(
-      `Finished: ${results.length} searched · ` +
-      `${matched} matched · ${duplicates} duplicate · ` +
-      `${missing} not found.`
-    );
+    $("message").textContent =
+      `${results.length} checked · ` +
+      `${registered} Registered · ` +
+      `${notRegistered} Not Registered · ` +
+      `${notVerified} Not Verified`;
+  });
 
-  } catch (error) {
-    say(error.message);
+  function renderResults() {
+    $("resultRows").innerHTML = results.map(r => `
+      <tr>
+        <td>${escapeHtml(r.mobile)}</td>
+        <td>${escapeHtml(r.status)}</td>
+      </tr>
+    `).join("");
   }
-};
 
-$('export').onclick = () => {
-  download(
-    'SAFS_match_results.csv',
+  $("clearBtn").addEventListener("click", () => {
+    $("searchNumbers").value = "";
+    results = [];
+    $("resultRows").innerHTML =
+      '<tr><td colspan="2">Results clear kar diye.</td></tr>';
+    $("message").textContent = "Naye numbers daal sakte hain.";
+  });
 
-    'mobile,customerName,provider,agency,distributorId,status\n' +
+  $("exportBtn").addEventListener("click", () => {
+    if (results.length === 0) {
+      $("message").textContent = "Export karne ke liye result nahi hai.";
+      return;
+    }
 
-    results.map(record =>
-      [
-        record.mobile,
-        record.customerName,
-        record.provider,
-        record.agency,
-        record.distributorId,
-        record.status
-      ]
-      .map(csvCell)
-      .join(',')
-    ).join('\n')
-  );
-};
+    const csv = [
+      "mobile,gasStatus",
+      ...results.map(r => `${r.mobile},${r.status}`)
+    ].join("\r\n");
 
-function csvCell(value) {
-  return '"' + String(value ?? '').replace(/"/g, '""') + '"';
-}
+    downloadFile("gas-registration-results.csv", csv);
+  });
 
-function download(filename, text) {
-  const blob = new Blob(
-    ['\ufeff' + text],
-    { type: 'text/csv;charset=utf-8' }
-  );
+  $("sampleBtn").addEventListener("click", () => {
+    const sample =
+      "mobile,gasStatus\r\n" +
+      "9876543210,Registered\r\n" +
+      "9123456780,Not Registered\r\n" +
+      "9988776655,Not Verified\r\n";
 
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
+    downloadFile("gas-status-sample.csv", sample);
+  });
 
-  link.href = url;
-  link.download = filename;
-  link.click();
+  function downloadFile(filename, content) {
+    const blob = new Blob([content], {
+      type: "text/csv;charset=utf-8;"
+    });
 
-  URL.revokeObjectURL(url);
-}
-</script>
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
 
-</body>
-</html>
+    link.href = url;
+    link.download = filename;
+    link.click();
+
+    URL.revokeObjectURL(url);
+  }
+})();
